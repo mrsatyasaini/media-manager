@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Manager - Social Scheduler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <header class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <h1 class="text-2xl font-bold">Media Manager</h1>
+      <div class="flex gap-2">
+        <button onclick="showTab('schedule')" class="px-3 py-1.5 rounded bg-indigo-600 text-sm">Schedule</button>
+        <button onclick="showTab('settings')" class="px-3 py-1.5 rounded bg-slate-800 text-sm">API Keys</button>
+      </div>
+    </header>
+
+    <section id="tab-schedule" class="space-y-4">
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+        <h2 class="font-semibold text-lg">New Scheduled Post</h2>
+        <input id="mediaUrl" placeholder="Media URL (R2 link)" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+        <input id="coverUrl" placeholder="Cover Image / Thumbnail URL (optional)" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+        <input id="scheduledAt" type="datetime-local" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+        <div class="flex flex-wrap gap-3 text-sm">
+          <label><input type="checkbox" class="plat" value="youtube" checked /> YouTube</label>
+          <label><input type="checkbox" class="plat" value="facebook" checked /> Facebook</label>
+          <label><input type="checkbox" class="plat" value="instagram" checked /> Instagram</label>
+          <label><input type="checkbox" class="plat" value="threads" checked /> Threads</label>
+        </div>
+        <textarea id="commonCaption" placeholder="Same caption for all platforms..." class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" rows="3"></textarea>
+        <button onclick="savePost()" class="w-full py-2.5 rounded bg-indigo-600 hover:bg-indigo-500 font-medium">Schedule Post</button>
+      </div>
+      <div id="queueList" class="space-y-3"></div>
+    </section>
+
+    <section id="tab-settings" class="hidden bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+      <h2 class="font-semibold text-lg">Secure API Keys Vault</h2>
+      <input id="adminPass" type="password" placeholder="Admin Password" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+      <select id="keyPlatform" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700">
+        <option value="youtube">YouTube</option>
+        <option value="facebook">Facebook</option>
+        <option value="instagram">Instagram</option>
+        <option value="threads">Threads</option>
+      </select>
+      <input id="clientId" placeholder="Client ID / App ID" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+      <input id="clientSecret" type="password" placeholder="Client Secret / API Secret" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+      <input id="accessToken" type="password" placeholder="Access Token" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+      <input id="refreshToken" type="password" placeholder="Refresh Token (optional)" class="w-full p-2.5 rounded bg-slate-800 border border-slate-700" />
+      <button onclick="saveKeys()" class="w-full py-2.5 rounded bg-emerald-600 hover:bg-emerald-500 font-medium">Save Encrypted Keys</button>
+    </section>
+  </div>
+  <script>
+    function showTab(tab) {
+      document.getElementById('tab-schedule').classList.toggle('hidden', tab !== 'schedule');
+      document.getElementById('tab-settings').classList.toggle('hidden', tab !== 'settings');
+    }
+    async function saveKeys() {
+      const res = await fetch('/api/settings/save-keys', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + document.getElementById('adminPass').value
+        },
+        body: JSON.stringify({
+          platform: document.getElementById('keyPlatform').value,
+          clientId: document.getElementById('clientId').value,
+          clientSecret: document.getElementById('clientSecret').value,
+          accessToken: document.getElementById('accessToken').value,
+          refreshToken: document.getElementById('refreshToken').value
+        })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+    }
+    async function savePost() {
+      const platforms = [...document.querySelectorAll('.plat:checked')].map(el => el.value);
+      const caption = document.getElementById('commonCaption').value;
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + (document.getElementById('adminPass').value || '')
+        },
+        body: JSON.stringify({
+          mediaUrl: document.getElementById('mediaUrl').value,
+          coverImageUrl: document.getElementById('coverUrl').value,
+          scheduledAt: new Date(document.getElementById('scheduledAt').value).toISOString(),
+          platforms,
+          captions: { common: caption }
+        })
+      });
+      const data = await res.json();
+      alert(data.success ? 'Post scheduled!' : data.error);
+    }
+  </script>
+</body>
+</html>
